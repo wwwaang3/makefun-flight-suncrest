@@ -10,7 +10,6 @@ import { createParticlesFx } from './particlesFx.js';
 import { createAudioEngine } from './audioEngine.js';
 import { createHudRenderer } from './hudRenderer.js';
 import { createInputHandler } from './inputHandler.js';
-
 export function createSuncrestApp() {
  const canvas = document.getElementById('gl-canvas');
  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -21,10 +20,8 @@ export function createSuncrestApp() {
  renderer.toneMapping = THREE.ACESFilmicToneMapping;
  renderer.toneMappingExposure = 1.06;
  renderer.outputColorSpace = THREE.SRGBColorSpace;
-
  const scene = new THREE.Scene();
  const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 16000);
-
  const world = createWorld(scene);
  const aircraft = createAircraftMesh();
  scene.add(aircraft.root);
@@ -34,7 +31,6 @@ export function createSuncrestApp() {
  const fx = createParticlesFx(scene);
  const audio = createAudioEngine();
  const hud = createHudRenderer();
-
  const state = createFlightState();
  let appMode = 'title';
  let selectedMission = 0;
@@ -45,26 +41,21 @@ export function createSuncrestApp() {
  let shotFrozen = false;
  let shotStorm = null;
  let shotFlash = null;
-
  const tipLVec = new THREE.Vector3();
  const tipRVec = new THREE.Vector3();
-
  function setToast(msg, dur = 2.0) {
   toastText = msg;
   toastTimer = dur;
  }
-
  function finishSortie(crashed, reason = 'SAFE TOUCHDOWN') {
   appMode = 'debrief';
   hud.setUiMode('debrief');
   const info = missions.getInfo();
   const vsi = state.landedVsi ?? state.vy;
   const vsiFpm = Math.round(vsi * MPS_TO_FPM);
-
   let grade = 'S';
   let note = 'Greased the centerline inside the touchdown zone. Aircraft refueled and cleared.';
   let title = 'SMOOTH TOUCHDOWN';
-
   if (crashed) {
    grade = 'C';
    title = reason;
@@ -86,7 +77,6 @@ export function createSuncrestApp() {
     note = 'Controlled approach along the PAPI slope and clean braking roll on Runway 09.';
    }
   }
-
   hud.showDebrief({
    eyebrow: crashed ? 'MAYDAY · INCIDENT REPORT' : `${info.code} LANDED · RWY 09`,
    title,
@@ -102,7 +92,6 @@ export function createSuncrestApp() {
    note,
   });
  }
-
  const events = {
   ringPass(x, y, z, _pts, label) {
    fx.emitRingBurst(x, y, z);
@@ -129,7 +118,6 @@ export function createSuncrestApp() {
    finishSortie(true, reason);
   },
  };
-
  function launchMission(id) {
   manualShotOverride = null;
   shotFrozen = false;
@@ -148,7 +136,6 @@ export function createSuncrestApp() {
    btn.classList.toggle('active', Number(btn.dataset.mission) === selectedMission);
   });
  }
-
  const input = createInputHandler((action) => {
   if (action === 'cycleCamera' && appMode === 'playing') {
    camRig.cycleMode();
@@ -183,8 +170,6 @@ export function createSuncrestApp() {
    launchMission(selectedMission);
   }
  });
-
- // Wire title / pause / debrief buttons
  document.querySelectorAll('.mission-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
    selectedMission = Number(btn.dataset.mission);
@@ -214,24 +199,19 @@ export function createSuncrestApp() {
  });
  document.getElementById('btn-retry').addEventListener('click', () => launchMission(selectedMission));
  document.getElementById('btn-next').addEventListener('click', () => launchMission((selectedMission + 1) % MISSION_DEFS.length));
-
  function onResize() {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
  }
  window.addEventListener('resize', onResize);
-
- // Load initial scenic attract scene behind Title Screen
  missions.loadMission(0);
  resetStateForSpawn(state, MISSION_DEFS[0].spawn);
  hud.setUiMode('title');
-
  function renderFrame(dt, sampleInput, instantWeather = false) {
   const stormTarget = shotStorm !== null ? shotStorm : (selectedMission === 1 && appMode === 'playing' ? 1.0 : 0.0);
   const flashAuto = stormTarget > 0.3 && (state.elapsed % 7.5) < 0.24 ? Math.sin(((state.elapsed % 7.5) / 0.24) * Math.PI) : 0;
   const flash01 = shotFlash !== null ? shotFlash : flashAuto;
-  // Update aircraft & cockpit FIRST so cockpit camera reads exact current matrixWorld!
   aircraft.update(state, sampleInput, state.elapsed, dt, camRig.getMode());
   const info = missions.getInfo();
   const wp = missions.getActiveWaypoint();
@@ -244,30 +224,22 @@ export function createSuncrestApp() {
   }
   renderer.render(scene, camera);
  }
-
  let accum = 0;
  let lastTs = performance.now();
-
  function tick(ts) {
   requestAnimationFrame(tick);
   const frameDt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
   lastTs = ts;
-
   if (shotFrozen || manualShotOverride !== null) {
-   // Static deterministic pose while capturing verification screenshot
    return;
   }
-
   state.elapsed += frameDt;
   if (toastTimer > 0) {
    toastTimer -= frameDt;
    if (toastTimer <= 0) toastText = '';
   }
-
   const inp = appMode === 'playing' ? input.sample() : { pitch: 0, roll: 0, yaw: 0, throttleDelta: 0, space: false };
-
   if (appMode === 'title') {
-   // Gentle scenic circling flyover over Suncrest Strip & alpine fjord
    const a = state.elapsed * 0.14;
    state.x = -540 + Math.cos(a) * 140;
    state.z = -30 + Math.sin(a) * 110;
@@ -279,7 +251,6 @@ export function createSuncrestApp() {
    renderFrame(frameDt, inp);
    return;
   }
-
   if (appMode === 'playing') {
    accum += frameDt;
    const mWind = missions.getActiveMission().wind;
@@ -288,8 +259,6 @@ export function createSuncrestApp() {
     missions.update(state, state.elapsed, FIXED_DT, events);
     accum -= FIXED_DT;
    }
-
-   // Contrails during high-speed turns / flight
    contrailAccum += frameDt;
    if (contrailAccum >= 0.045 && !state.onGround && state.speed > 44 && !state.exploded) {
     contrailAccum = 0;
@@ -298,8 +267,6 @@ export function createSuncrestApp() {
     aircraft.tipR.getWorldPosition(tipRVec);
     fx.emitContrailPair(tipLVec, tipRVec, clamp(Math.abs(state.roll) * 1.4 + 0.35, 0.35, 1.0));
    }
-
-   // Complete sortie automatically once cleanly stopped on runway after clearing objective (or Mission 3!)
    if (state.stoppedOnRunway && (missions.getInfo().completedAll || selectedMission === 2)) {
     finishSortie(false);
    }
@@ -307,13 +274,9 @@ export function createSuncrestApp() {
   } else {
    audio.update(state, false, frameDt);
   }
-
   renderFrame(frameDt, inp);
  }
-
  requestAnimationFrame(tick);
-
- // Deterministic preview/QA harness for automated headless browser verification
  window.__SUNCREST__ = {
   setShot(preset) {
    shotFrozen = true;
@@ -336,14 +299,11 @@ export function createSuncrestApp() {
    camRig.setMode(preset.cameraMode ?? 'chase');
    appMode = preset.appMode ?? 'playing';
    hud.setUiMode(appMode);
-
    if (preset.debrief) {
     state.landedVsi = preset.state?.landedVsi ?? -1.05;
     state.touchdownCenterErr = 1.6;
     finishSortie(false);
    }
-
-   // Clear/seed real WebGL particles cleanly for shot
    if (preset.seedParticles) {
     aircraft.update(state, preset.input ?? { roll: 0, pitch: 0, yaw: 0 }, state.elapsed, 0, camRig.getMode());
     aircraft.root.updateMatrixWorld(true);
@@ -380,7 +340,6 @@ export function createSuncrestApp() {
     }
     fx.update(0.16);
    }
-
    if (preset.snapCamera) {
     const sT = shotStorm ?? 0;
     const fT = shotFlash ?? 0;
@@ -401,6 +360,5 @@ export function createSuncrestApp() {
   },
   getState: () => ({ ...state, appMode, cameraMode: camRig.getMode() }),
  };
-
  return { launchMission };
 }

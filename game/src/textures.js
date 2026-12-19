@@ -1,13 +1,11 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { seededRng } from './config.js';
-
 function makeCanvas(w, h) {
  const c = document.createElement('canvas');
  c.width = w;
  c.height = h;
  return { c, ctx: c.getContext('2d') };
 }
-
 function finalizeTex(canvas, srgb = true, repeatX = 1, repeatY = 1) {
  const t = new THREE.CanvasTexture(canvas);
  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
@@ -18,35 +16,24 @@ function finalizeTex(canvas, srgb = true, repeatX = 1, repeatY = 1) {
  }
  return t;
 }
-
 export function createTerrainDetailTex() {
- const sz = 256;
- const alb = makeCanvas(sz, sz);
- const bmp = makeCanvas(sz, sz);
- const rng = seededRng(3101);
- alb.ctx.fillStyle = '#c8cec4';
- alb.ctx.fillRect(0, 0, sz, sz);
- bmp.ctx.fillStyle = '#808080';
- bmp.ctx.fillRect(0, 0, sz, sz);
- for (let i = 0; i < 4200; i++) {
-  const x = rng() * sz, y = rng() * sz, r = 0.8 + rng() * 3.8;
-  const d = Math.floor((rng() - 0.5) * 46);
-  alb.ctx.fillStyle = `rgba(${198 + d},${202 + d},${190 + d},0.28)`;
-  alb.ctx.beginPath(); alb.ctx.arc(x, y, r, 0, 6.28); alb.ctx.fill();
-  bmp.ctx.fillStyle = `rgba(${128 + d * 2},${128 + d * 2},${128 + d * 2},0.35)`;
-  bmp.ctx.beginPath(); bmp.ctx.arc(x, y, r * 0.9, 0, 6.28); bmp.ctx.fill();
+ const sz = 256, alb = makeCanvas(sz, sz), bmp = makeCanvas(sz, sz), rng = seededRng(3101);
+ alb.ctx.fillStyle = '#cdd1c8'; alb.ctx.fillRect(0, 0, sz, sz);
+ bmp.ctx.fillStyle = '#808080'; bmp.ctx.fillRect(0, 0, sz, sz);
+ for (let i = 0; i < 420; i++) {
+  const x = rng() * sz, y = rng() * sz, r = 10 + rng() * 26;
+  const d = Math.floor((rng() - 0.5) * 30);
+  const g = alb.ctx.createRadialGradient(x, y, 1, x, y, r);
+  g.addColorStop(0, `rgba(${198 + d},${202 + d},${190 + d},0.22)`);
+  g.addColorStop(1, 'rgba(200,204,192,0)');
+  alb.ctx.fillStyle = g; alb.ctx.beginPath(); alb.ctx.arc(x, y, r, 0, 6.28); alb.ctx.fill();
+  const bg = bmp.ctx.createRadialGradient(x, y, 1, x, y, r);
+  const bv = 128 + d * 2;
+  bg.addColorStop(0, `rgba(${bv},${bv},${bv},0.25)`); bg.addColorStop(1, 'rgba(128,128,128,0)');
+  bmp.ctx.fillStyle = bg; bmp.ctx.beginPath(); bmp.ctx.arc(x, y, r, 0, 6.28); bmp.ctx.fill();
  }
- // Subtle mossy strata streaks
- for (let i = 0; i < 90; i++) {
-  const y = rng() * sz, h = 2 + rng() * 5;
-  alb.ctx.fillStyle = rng() > 0.5 ? 'rgba(130,148,120,0.16)' : 'rgba(235,232,222,0.14)';
-  alb.ctx.fillRect(0, y, sz, h);
-  bmp.ctx.fillStyle = 'rgba(70,70,70,0.18)';
-  bmp.ctx.fillRect(0, y, sz, h * 0.5);
- }
- return { map: finalizeTex(alb.c, true, 28, 28), bumpMap: finalizeTex(bmp.c, false, 28, 28) };
+ return { map: finalizeTex(alb.c, true, 10, 10), bumpMap: finalizeTex(bmp.c, false, 10, 10) };
 }
-
 export function createRockCliffTex() {
  const sz = 256;
  const alb = makeCanvas(sz, sz);
@@ -56,7 +43,6 @@ export function createRockCliffTex() {
  alb.ctx.fillRect(0, 0, sz, sz);
  bmp.ctx.fillStyle = '#7f7f7f';
  bmp.ctx.fillRect(0, 0, sz, sz);
- // Stratified basalt & ochre sediment bands
  for (let y = 0; y < sz; y += 6) {
   const tone = 82 + Math.floor(rng() * 56);
   const warm = Math.floor(rng() * 20);
@@ -66,7 +52,6 @@ export function createRockCliffTex() {
   bmp.ctx.fillStyle = `rgba(${bv},${bv},${bv},0.6)`;
   bmp.ctx.fillRect(0, y, sz, 3 + rng() * 3);
  }
- // Vertical fracture cracks + moss ledges
  for (let i = 0; i < 65; i++) {
   const x = rng() * sz;
   alb.ctx.strokeStyle = 'rgba(38,34,30,0.42)';
@@ -81,19 +66,15 @@ export function createRockCliffTex() {
  }
  return { map: finalizeTex(alb.c, true, 3, 2), bumpMap: finalizeTex(bmp.c, false, 3, 2) };
 }
-
 export function createRunwayPbr() {
  const w = 2048, h = 256;
  const alb = makeCanvas(w, h);
  const rgh = makeCanvas(w, h);
  const bmp = makeCanvas(w, h);
  const rng = seededRng(9027);
-
  alb.ctx.fillStyle = '#2d333b'; alb.ctx.fillRect(0, 0, w, h);
  rgh.ctx.fillStyle = '#b8b8b8'; rgh.ctx.fillRect(0, 0, w, h);
  bmp.ctx.fillStyle = '#808080'; bmp.ctx.fillRect(0, 0, w, h);
-
- // Subtle wet sunset sheen patches down runway center
  for (let i = 0; i < 24; i++) {
   const px = rng() * w, py = 40 + rng() * (h - 80), rx = 60 + rng() * 140;
   const g = rgh.ctx.createRadialGradient(px, py, 8, px, py, rx);
@@ -102,7 +83,6 @@ export function createRunwayPbr() {
   rgh.ctx.fillStyle = g;
   rgh.ctx.fillRect(px - rx, py - rx, rx * 2, rx * 2);
  }
- // Asphalt aggregate noise
  for (let i = 0; i < 8500; i++) {
   const x = rng() * w, y = rng() * h, v = 34 + Math.floor(rng() * 34);
   alb.ctx.fillStyle = `rgba(${v},${v + 2},${v + 6},0.26)`;
@@ -111,7 +91,6 @@ export function createRunwayPbr() {
   bmp.ctx.fillStyle = `rgba(${bv},${bv},${bv},0.35)`;
   bmp.ctx.fillRect(x, y, 2, 2);
  }
- // Heavy rubber touchdown skid tracks
  for (const tx of [330, w - 330]) {
   const grad = alb.ctx.createRadialGradient(tx, h / 2, 12, tx, h / 2, 210);
   grad.addColorStop(0, 'rgba(14,16,20,0.78)');
@@ -119,7 +98,6 @@ export function createRunwayPbr() {
   alb.ctx.fillStyle = grad;
   alb.ctx.fillRect(tx - 210, 26, 420, h - 52);
  }
- // Crisp painted markings
  const c = alb.ctx;
  c.fillStyle = '#ece9df';
  c.fillRect(14, 15, w - 28, 7);
@@ -153,7 +131,6 @@ export function createRunwayPbr() {
   bumpMap: finalizeTex(bmp.c, false),
  };
 }
-
 export function createHangarTex() {
  const sz = 256;
  const alb = makeCanvas(sz, sz);
@@ -166,30 +143,25 @@ export function createHangarTex() {
   bmp.ctx.fillStyle = x % 16 === 0 ? '#505050' : '#b4b4b4';
   bmp.ctx.fillRect(x, 0, 4, sz);
  }
- // Subtle lower weathering grime
  const g = alb.ctx.createLinearGradient(0, sz * 0.55, 0, sz);
  g.addColorStop(0, 'rgba(42,40,36,0)'); g.addColorStop(1, 'rgba(42,40,36,0.34)');
  alb.ctx.fillStyle = g; alb.ctx.fillRect(0, 0, sz, sz);
  return { map: finalizeTex(alb.c, true, 3, 1), bumpMap: finalizeTex(bmp.c, false, 3, 1) };
 }
-
 export function createAircraftLiveryTex() {
  const w = 512, h = 256;
  const alb = makeCanvas(w, h);
  const bmp = makeCanvas(w, h);
  const c = alb.ctx;
  c.fillStyle = '#edf0f4'; c.fillRect(0, 0, w, h);
- // Subtle brushed aluminum grain
  const rng = seededRng(1903);
  for (let y = 0; y < h; y += 2) {
   c.fillStyle = `rgba(${180 + Math.floor(rng() * 40)},${185 + Math.floor(rng() * 40)},${195 + Math.floor(rng() * 40)},0.14)`;
   c.fillRect(0, y, w, 1);
  }
- // Crisp navy + crimson racing trim stripes
  c.fillStyle = '#13283d'; c.fillRect(0, 108, w, 34);
  c.fillStyle = '#d9412d'; c.fillRect(0, 144, w, 16);
  c.fillStyle = '#e89d3c'; c.fillRect(0, 102, w, 4);
- // Panel seam lines & rivets
  c.strokeStyle = 'rgba(28,36,46,0.28)'; c.lineWidth = 1.5;
  bmp.ctx.fillStyle = '#808080'; bmp.ctx.fillRect(0, 0, w, h);
  bmp.ctx.strokeStyle = '#383838'; bmp.ctx.lineWidth = 1.5;
@@ -205,12 +177,10 @@ export function createAircraftLiveryTex() {
  }
  return { map: finalizeTex(alb.c, true), bumpMap: finalizeTex(bmp.c, false) };
 }
-
 export function createPropBlurTex() {
  const sz = 256;
  const { c, ctx } = makeCanvas(sz, sz);
  const cx = sz / 2, cy = sz / 2;
- // Soft radial translucent prop wash disc
  const rg = ctx.createRadialGradient(cx, cy, 12, cx, cy, 124);
  rg.addColorStop(0.0, 'rgba(35,40,48,0.28)');
  rg.addColorStop(0.25, 'rgba(210,224,240,0.16)');
@@ -220,7 +190,6 @@ export function createPropBlurTex() {
  rg.addColorStop(1.0, 'rgba(255,255,255,0)');
  ctx.fillStyle = rg;
  ctx.beginPath(); ctx.arc(cx, cy, 124, 0, 6.283); ctx.fill();
- // Smooth 3-sector motion-blur arcs (zero hard boxy bar!)
  for (let i = 0; i < 3; i++) {
   ctx.save(); ctx.translate(cx, cy); ctx.rotate((i * Math.PI * 2) / 3);
   const ag = ctx.createLinearGradient(-32, 0, 32, 0);
@@ -233,7 +202,6 @@ export function createPropBlurTex() {
  }
  return finalizeTex(c, true);
 }
-
 export function createCloudPuffTex() {
  const sz = 256;
  const { c, ctx } = makeCanvas(sz, sz);
@@ -251,7 +219,6 @@ export function createCloudPuffTex() {
  }
  return finalizeTex(c, true);
 }
-
 export function createSmokePuffTex() {
  const sz = 128;
  const { c, ctx } = makeCanvas(sz, sz);
@@ -266,7 +233,6 @@ export function createSmokePuffTex() {
  }
  return finalizeTex(c, true);
 }
-
 export function createGlowSpriteTex(rgb = '255,214,132') {
  const sz = 128;
  const { c, ctx } = makeCanvas(sz, sz);
@@ -278,7 +244,6 @@ export function createGlowSpriteTex(rgb = '255,214,132') {
  ctx.fillStyle = g; ctx.fillRect(0, 0, sz, sz);
  return finalizeTex(c, true);
 }
-
 export function createLeatherTex() {
  const sz = 256;
  const { c, ctx } = makeCanvas(sz, sz);
@@ -289,7 +254,6 @@ export function createLeatherTex() {
   ctx.fillStyle = `rgb(${v},${v + 2},${v + 6})`;
   ctx.fillRect(rng() * sz, rng() * sz, 2 + rng() * 2, 2 + rng() * 2);
  }
- // Subtle stitch seam along front edge
  ctx.strokeStyle = 'rgba(218,164,96,0.45)';
  ctx.setLineDash([6, 6]); ctx.lineWidth = 1.6;
  ctx.beginPath(); ctx.moveTo(0, 18); ctx.lineTo(sz, 18); ctx.stroke();

@@ -22,7 +22,7 @@ export const WORLD = {
  oceanSize: 16000,
  ceilingY: 980,
  boundaryRadius: 2150,
- sunDir: [0.64, 0.34, -0.69],
+ sunDir: [0.95, 0.135, 0.21],
 };
 
 export const AERO = {

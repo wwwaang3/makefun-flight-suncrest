@@ -2,7 +2,6 @@ import * as THREE from '../vendor/three.module.min.js';
 import { PALETTE, RUNWAY, clamp } from './config.js';
 import { OUTPOSTS, SEA_ARCH, getTerrainHeight } from './terrainWorld.js';
 import { createGlowSpriteTex } from './textures.js';
-
 export const MISSION_DEFS = [
  {
   id: 0, code: 'M1', name: 'Alpine Ring Run', shortName: 'M1 ALPINE RINGS',
@@ -26,7 +25,6 @@ export const MISSION_DEFS = [
   targetType: 'approach',
  },
 ];
-
 function buildRingsForMission(missionId) {
  if (missionId === 0) {
   const raw = [
@@ -63,7 +61,6 @@ function buildRingsForMission(missionId) {
   z: 0, r: 16.5, yaw: Math.PI / 2, hit: false, kind: 'gate',
  }));
 }
-
 function createGateMesh(item) {
  const g = new THREE.Group();
  g.position.set(item.x, item.y, item.z);
@@ -71,14 +68,11 @@ function createGateMesh(item) {
  const isBeacon = item.kind === 'beacon';
  const mainCol = isBeacon ? PALETTE.ringCyan : PALETTE.ringGold;
  const torusMat = new THREE.MeshBasicMaterial({ color: mainCol, transparent: true, opacity: 0.92 });
- // Sleek precision thin aviation ring — never blocks runway or landmarks!
  const torus = new THREE.Mesh(new THREE.TorusGeometry(item.r, isBeacon ? 0.62 : 0.48, 10, 44), torusMat);
  g.add(torus);
  const innerMat = new THREE.MeshBasicMaterial({ color: isBeacon ? 0x9cf7ff : 0xffe49e, transparent: true, opacity: 0.35, depthWrite: false });
  const outer = new THREE.Mesh(new THREE.TorusGeometry(item.r + 1.4, 0.14, 6, 44), innerMat);
  g.add(outer);
-
- // Crisp subtle directional corner ticks (instead of huge white triangles)
  const tickMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
  for (let i = 0; i < 4; i++) {
   const a = (i * Math.PI) / 2;
@@ -98,16 +92,13 @@ function createGateMesh(item) {
  }
  return { group: g, torus, torusMat, innerMat, column };
 }
-
 export function createMissionManager(scene) {
  const container = new THREE.Group(); scene.add(container);
  const dropGroup = new THREE.Group(); scene.add(dropGroup);
  const flareTex = createGlowSpriteTex('72,255,168');
  const amberTex = createGlowSpriteTex('255,190,82');
-
  const drops = [];
  let activeMission = MISSION_DEFS[0], items = [], meshes = [], nextIdx = 0, completedAll = false;
-
  function loadMission(missionId) {
   activeMission = MISSION_DEFS[missionId] ?? MISSION_DEFS[0];
   while (container.children.length) container.remove(container.children[0]);
@@ -118,14 +109,12 @@ export function createMissionManager(scene) {
   nextIdx = 0; completedAll = false;
   return activeMission;
  }
-
  function spawnParachute(x, y, z) {
   const pg = new THREE.Group();
   const chute = new THREE.Mesh(
    new THREE.SphereGeometry(5.6, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
    new THREE.MeshStandardMaterial({ color: 0xf05d3b, emissive: 0x6b1d0c, emissiveIntensity: 0.35, side: THREE.DoubleSide })
   );
-  // Suspension cords
   const cordMat = new THREE.LineBasicMaterial({ color: 0xd8d8d8, transparent: true, opacity: 0.65 });
   const cPts = new Float32Array([-4.5, 0, 0, -1, -7.4, 0, 4.5, 0, 0, 1, -7.4, 0, 0, 0, -4.5, 0, -7.4, -1, 0, 0, 4.5, 0, -7.4, 1]);
   const cords = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(cPts, 3)), cordMat);
@@ -140,7 +129,6 @@ export function createMissionManager(scene) {
   dropGroup.add(pg);
   drops.push({ mesh: pg, groundY: getTerrainHeight(x, z) + 9 });
  }
-
  function update(state, elapsed, dt, events) {
   if (!completedAll && nextIdx < items.length) {
    const t = items[nextIdx];
@@ -176,7 +164,6 @@ export function createMissionManager(scene) {
    }
   }
  }
-
  return {
   loadMission, update, spawnParachute,
   getActiveWaypoint: () => (!completedAll && nextIdx < items.length ? { x: items[nextIdx].x, y: items[nextIdx].y, z: items[nextIdx].z, label: items[nextIdx].label ?? `GATE ${nextIdx + 1}` } : { x: RUNWAY.thresholdX09 + 40, y: RUNWAY.y + 4, z: 0, label: 'RWY 09' }),
