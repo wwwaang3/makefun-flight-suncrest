@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>SUNCREST — Alpine Coastal Flight</title>
+<title>SUNCREST — Alpine Bush-Flight Campaign</title>
 <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -12,13 +12,15 @@
 <div id="hud" class="hud hidden" aria-hidden="true">
 <div class="hud-top-left glass">
 <div class="hud-mission-row">
-<span id="hud-mission-code" class="badge badge-amber">M1</span>
+<span id="hud-mission-code" class="badge badge-amber">S1/8</span>
 <span id="hud-mission-name" class="mission-title">ALPINE RING RUN</span>
+<span id="hud-ac-tag" class="badge badge-cyan">KESTREL-9</span>
 </div>
-<div class="hud-objective" id="hud-objective">RINGS 0 / 12</div>
+<div class="hud-objective" id="hud-objective">GATES 0 / 12</div>
 <div class="hud-score-row">
 <span id="hud-score" class="score-val">00000</span>
 <span id="hud-combo" class="combo-pill hidden">x1</span>
+<span id="hud-wx-pill" class="wx-pill hidden">THERMAL</span>
 <span id="hud-timer" class="timer-val">00:00.0</span>
 </div>
 </div>
@@ -29,7 +31,7 @@
 <div class="hud-top-right glass">
 <canvas id="minimap-canvas" width="166" height="166"></canvas>
 <div class="minimap-meta">
-<span id="hud-wind">WIND 05KT / 310&deg;</span>
+<span id="hud-wind">WIND 05KT/310&deg;</span>
 <span id="hud-dist">WP --</span>
 </div>
 </div>
@@ -44,7 +46,7 @@
 <span id="wp-label" class="wp-label">NEXT</span>
 </div>
 <div id="alert-banner" class="alert-banner hidden">STALL</div>
-<div id="toast-banner" class="toast-banner hidden">+400 RING</div>
+<div id="toast-banner" class="toast-banner hidden">+400 GATE</div>
 <div class="hud-bottom-left glass">
 <div class="instrument-primary">
 <span class="inst-label">IAS</span>
@@ -52,21 +54,9 @@
 <span class="inst-unit">KTS</span>
 </div>
 <div class="bar-grid">
-<div class="bar-row">
-<span class="bar-lbl">THR</span>
-<div class="bar-track"><div id="bar-thr" class="bar-fill fill-amber" style="width:68%"></div></div>
-<span id="hud-thr" class="bar-num">68%</span>
-</div>
-<div class="bar-row">
-<span class="bar-lbl">FUEL</span>
-<div class="bar-track"><div id="bar-fuel" class="bar-fill fill-cyan" style="width:94%"></div></div>
-<span id="hud-fuel" class="bar-num">94%</span>
-</div>
-<div class="bar-row">
-<span class="bar-lbl">HULL</span>
-<div class="bar-track"><div id="bar-hull" class="bar-fill fill-green" style="width:100%"></div></div>
-<span id="hud-hull" class="bar-num">100%</span>
-</div>
+<div class="bar-row"><span class="bar-lbl">THR</span><div class="bar-track"><div id="bar-thr" class="bar-fill fill-amber" style="width:68%"></div></div><span id="hud-thr" class="bar-num">68%</span></div>
+<div class="bar-row"><span class="bar-lbl">FUEL</span><div class="bar-track"><div id="bar-fuel" class="bar-fill fill-cyan" style="width:94%"></div></div><span id="hud-fuel" class="bar-num">94%</span></div>
+<div class="bar-row"><span class="bar-lbl">HULL</span><div class="bar-track"><div id="bar-hull" class="bar-fill fill-green" style="width:100%"></div></div><span id="hud-hull" class="bar-num">100%</span></div>
 </div>
 <div class="micro-stats">
 <span>G <strong id="hud-g">1.0</strong></span>
@@ -75,14 +65,7 @@
 </div>
 </div>
 <div class="hud-controls-hint">
-<span><kbd>W/S</kbd> Pitch</span>
-<span><kbd>A/D</kbd> Bank</span>
-<span><kbd>Q/E</kbd> Yaw</span>
-<span><kbd>Shf/Ctl</kbd> Thr</span>
-<span><kbd>C</kbd> <span id="hud-cam-short">Cam</span></span>
-<span><kbd>G</kbd> Gear</span>
-<span><kbd>B</kbd> Flap</span>
-<span><kbd>Space</kbd> Brake</span>
+<span><kbd>W/S</kbd> Pitch</span><span><kbd>A/D</kbd> Bank</span><span><kbd>Q/E</kbd> Yaw</span><span><kbd>Shf/Ctl</kbd> Thr</span><span><kbd>C</kbd> <span id="hud-cam-short">Cam</span></span><span><kbd>G</kbd> Gear</span><span><kbd>B</kbd> Flap</span><span><kbd>Space</kbd> Brake</span>
 </div>
 <div class="hud-bottom-right glass">
 <div class="instrument-primary right">
@@ -90,10 +73,7 @@
 <span id="hud-alt" class="inst-big">420</span>
 <span class="inst-unit">FT</span>
 </div>
-<div class="alt-secondary">
-<span id="hud-alt-m">128 m MSL</span>
-<span id="hud-vsi" class="vsi-val">+0 FPM</span>
-</div>
+<div class="alt-secondary"><span id="hud-alt-m">128 m MSL</span><span id="hud-vsi" class="vsi-val">+0 FPM</span></div>
 <div class="state-pills">
 <span id="pill-gear" class="pill pill-on">GEAR DN</span>
 <span id="pill-flap" class="pill">FLAP 0</span>
@@ -104,42 +84,18 @@
 </div>
 <div id="title-overlay" class="overlay title-overlay">
 <div class="title-card glass-strong">
-<div class="eyebrow">SUNCREST AIRFIELD &middot; RWY 09/27 &middot; KESTREL-9</div>
+<div class="eyebrow">SUNCREST AIRFIELD &middot; 3 STRIPS &middot; 8 SORTIES &middot; <span id="title-credits">1,450 CR</span></div>
 <h1 class="game-title">SUNCREST</h1>
-<p class="game-sub">Carve through sunlit alpine fjords, drop outpost beacons across shifting crosswinds, and nail a buttered PAPI approach.</p>
-<div class="mission-picker" id="mission-picker">
-<button class="mission-btn active" data-mission="0" type="button">
-<span class="m-tag">01</span>
-<span class="m-name">Alpine Ring Run</span>
-<span class="m-desc">12 canyon &amp; sea-arch rings</span>
-</button>
-<button class="mission-btn" data-mission="1" type="button">
-<span class="m-tag">02</span>
-<span class="m-name">Storm Relay Drop</span>
-<span class="m-desc">3 island beacons in crosswind</span>
-</button>
-<button class="mission-btn" data-mission="2" type="button">
-<span class="m-tag">03</span>
-<span class="m-name">Approach &amp; Touchdown</span>
-<span class="m-desc">Instrumented RWY 09 landing</span>
-</button>
-</div>
+<p class="game-sub">Alpine bush-flight campaign across fjords, storm lighthouses &amp; glacier short-fields.</p>
+<div id="fleet-picker" class="fleet-picker"></div>
+<div id="mission-picker" class="mission-picker"></div>
 <div class="title-actions">
 <button id="btn-launch" class="btn-primary" type="button">LAUNCH SORTIE</button>
+<button id="btn-hangar" class="btn-ghost" type="button">REFITS (9)</button>
 <button id="btn-audio" class="btn-ghost" type="button">AUDIO: ON</button>
-<button id="btn-yoke" class="btn-ghost" type="button">MOUSE YOKE: OFF</button>
+<button id="btn-yoke" class="btn-ghost" type="button">YOKE: OFF</button>
 </div>
-<div class="title-keys">
-<span><kbd>W/S</kbd> or <kbd>&uarr;/&darr;</kbd> Pitch</span>
-<span><kbd>A/D</kbd> or <kbd>&larr;/&rarr;</kbd> Roll</span>
-<span><kbd>Q/E</kbd> Rudder</span>
-<span><kbd>Shift/Ctrl</kbd> Throttle</span>
-<span><kbd>C</kbd> Camera</span>
-<span><kbd>G</kbd> Gear</span>
-<span><kbd>B</kbd> Flaps</span>
-<span><kbd>Space</kbd> Boost / Brake</span>
-<span><kbd>P</kbd> Pause</span>
-</div>
+<div id="hangar-drawer" class="hangar-drawer hidden"></div>
 </div>
 </div>
 <div id="pause-overlay" class="overlay center-overlay hidden">
@@ -149,7 +105,7 @@
 <div class="modal-actions">
 <button id="btn-resume" class="btn-primary" type="button">RESUME</button>
 <button id="btn-pause-restart" class="btn-ghost" type="button">RESTART</button>
-<button id="btn-pause-menu" class="btn-ghost" type="button">MISSIONS</button>
+<button id="btn-pause-menu" class="btn-ghost" type="button">CAMPAIGN</button>
 </div>
 </div>
 </div>
@@ -157,29 +113,27 @@
 <div class="debrief-card glass-strong">
 <div class="debrief-head">
 <div>
-<div id="debrief-eyebrow" class="eyebrow">SORTIE COMPLETE &middot; RWY 09</div>
+<div id="debrief-eyebrow" class="eyebrow">S8/8 &middot; RWY 09</div>
 <h2 id="debrief-title" class="debrief-title">SMOOTH TOUCHDOWN</h2>
 </div>
 <div id="debrief-grade" class="grade-badge grade-s">S</div>
 </div>
-<div id="debrief-mission" class="debrief-mission">Mission 01 &mdash; Alpine Ring Run</div>
+<div id="debrief-mission" class="debrief-mission">ILS Approach &amp; Touchdown</div>
 <div class="debrief-stats">
 <div class="d-stat"><span class="d-lbl">SCORE</span><span id="d-score" class="d-val val-amber">0</span></div>
-<div class="d-stat"><span class="d-lbl">TOUCHDOWN VSI</span><span id="d-vsi" class="d-val val-green">-190 FPM</span></div>
-<div class="d-stat"><span class="d-lbl">OBJECTIVE</span><span id="d-obj" class="d-val">12 / 12</span></div>
-<div class="d-stat"><span class="d-lbl">FUEL LEFT</span><span id="d-fuel" class="d-val val-cyan">78%</span></div>
-<div class="d-stat"><span class="d-lbl">HULL</span><span id="d-hull" class="d-val val-green">100%</span></div>
-<div class="d-stat"><span class="d-lbl">TIME</span><span id="d-time" class="d-val">01:24.3</span></div>
+<div class="d-stat"><span class="d-lbl">CREDITS</span><span id="d-cr" class="d-val val-amber">+1,450 CR</span></div>
+<div class="d-stat"><span class="d-lbl">TOUCHDOWN VSI</span><span id="d-vsi" class="d-val val-green">-189 FPM</span></div>
+<div class="d-stat"><span class="d-lbl">FUEL / HULL</span><span id="d-fh" class="d-val val-cyan">78% / 100%</span></div>
 </div>
-<div id="debrief-note" class="debrief-note">Greased the centerline inside the touchdown zone. Aircraft refueled and cleared.</div>
-<div class="debrief-missions">
-<button class="chip-btn" data-quick-mission="0" type="button">1: Rings</button>
-<button class="chip-btn" data-quick-mission="1" type="button">2: Storm</button>
-<button class="chip-btn" data-quick-mission="2" type="button">3: Land</button>
-</div>
+<div class="d-sub-head">FLEET</div>
+<div id="debrief-fleet" class="debrief-fleet"></div>
+<div class="d-sub-head">ACTIVE REFITS (<span id="d-bank">2,900 CR</span>)</div>
+<div id="debrief-refits" class="debrief-refits"></div>
+<div id="debrief-note" class="debrief-note">Greased the centerline. Aircraft refueled and cleared.</div>
+<div id="debrief-sorties" class="debrief-sorties"></div>
 <div class="modal-actions">
 <button id="btn-retry" class="btn-primary" type="button">FLY AGAIN</button>
-<button id="btn-next" class="btn-ghost" type="button">NEXT MISSION</button>
+<button id="btn-next" class="btn-ghost" type="button">NEXT SORTIE</button>
 </div>
 </div>
 </div>
