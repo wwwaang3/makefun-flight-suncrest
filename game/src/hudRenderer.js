@@ -1,301 +1,86 @@
-import * as THREE from '../vendor/three.module.min.js';
-import { MS_TO_KTS, M_TO_FT, MPS_TO_FPM, RUNWAY, WORLD, clamp, wrapDeg } from './config.js';
-import { getTerrainHeight } from './terrainWorld.js';
-import { evaluateWeatherHazard } from './weatherSystem.js';
-import { AIRCRAFT_FLEET, REFIT_CATALOG } from './fleetRefits.js';
-function fmtTime(sec) {
-const m=Math.floor(sec / 60);
-const s=Math.floor(sec % 60);
-const d=Math.floor((sec % 1)*10);
-return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${d}`;
+import*as THREE from'../vendor/three.module.min.js';
+import{MS_TO_KTS,M_TO_FT,MPS_TO_FPM,RUNWAY,clamp,wrapDeg}from'./config.js';
+import{getTerrainHeight}from'./terrainWorld.js';
+import{evaluateWeatherHazard}from'./weatherSystem.js';
+import{AIRCRAFT_FLEET,REFIT_CATALOG}from'./fleetRefits.js';
+const fmt=(s)=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}.${Math.floor((s%1)*10)}`;
+const w2m=(wx,wz,sz)=>({x:(wx/3400+.5)*sz,y:(wz/3400+.5)*sz});
+function bakeMap(cv){
+const c=cv.getContext('2d'),w=cv.width,h=cv.height,img=c.createImageData(w,h),d=img.data;
+for(let py=0;py<h;py++)for(let px=0;px<w;px++){
+const y=getTerrainHeight((px/w-.5)*3400,(py/h-.5)*3400),i=(py*w+px)*4;
+if(y<0){d[i]=10;d[i+1]=36+clamp((y+20)*1.1,0,22);d[i+2]=56+clamp((y+20)*1.4,0,28)}
+else if(y<14){d[i]=58;d[i+1]=104;d[i+2]=74}else if(y<130){d[i]=44;d[i+1]=102+Math.floor(y*.25);d[i+2]=68}
+else if(y<210){d[i]=112;d[i+1]=104;d[i+2]=96}else{d[i]=216;d[i+1]=226;d[i+2]=238}d[i+3]=255}
+c.putImageData(img,0,0);c.strokeStyle='rgba(130,210,255,0.12)';c.lineWidth=1;
+for(let k=1;k<4;k++){c.beginPath();c.moveTo(w*k/4,0);c.lineTo(w*k/4,h);c.moveTo(0,h*k/4);c.lineTo(w,h*k/4);c.stroke()}
 }
-export function createHudRenderer() {
-const el=(id) => document.getElementById(id);
-const hud=el('hud');
-const titleOverlay=el('title-overlay');
-const pauseOverlay=el('pause-overlay');
-const debriefOverlay=el('debrief-overlay');
-const hdgCanvas=el('heading-canvas');
-const hdgCtx=hdgCanvas.getContext('2d');
-const mapCanvas=el('minimap-canvas');
-const mapCtx=mapCanvas.getContext('2d');
-const mapBg=document.createElement('canvas');
-mapBg.width=mapCanvas.width;
-mapBg.height=mapCanvas.height;
-bakeMinimapTerrain(mapBg);
-const projVec=new THREE.Vector3();
-function bakeMinimapTerrain(canvas) {
-const ctx=canvas.getContext('2d');
-const w=canvas.width;
-const h=canvas.height;
-const img=ctx.createImageData(w,h);
-const data=img.data;
-for (let py=0;py < h;py++) {
-for (let px=0;px < w;px++) {
-const wx=((px / w)-0.5)*3400;
-const wz=((py / h)-0.5)*3400;
-const y=getTerrainHeight(wx,wz);
-const i=(py*w+px)*4;
-if (y < 0) {
-data[i]=10;
-data[i+1]=36+clamp((y+20)*1.1,0,22);
-data[i+2]=56+clamp((y+20)*1.4,0,28);
-} else if (y < 14) {
-data[i]=58;data[i+1]=104;data[i+2]=74;
-} else if (y < 130) {
-data[i]=44;data[i+1]=102+Math.floor(y*0.25);data[i+2]=68;
-} else if (y < 210) {
-data[i]=112;data[i+1]=104;data[i+2]=96;
-} else {
-data[i]=216;data[i+1]=226;data[i+2]=238;
+export function createHudRenderer(){
+const $=id=>document.getElementById(id),hud=$('hud'),tOv=$('title-overlay'),pOv=$('pause-overlay'),dOv=$('debrief-overlay');
+const hCv=$('heading-canvas'),hc=hCv.getContext('2d'),mCv=$('minimap-canvas'),mc=mCv.getContext('2d'),bg=document.createElement('canvas');
+bg.width=mCv.width;bg.height=mCv.height;bakeMap(bg);const pv=new THREE.Vector3();
+function drawHdg(hd,wb){
+const w=hCv.width,cx=w/2,ppd=3.2;hc.clearRect(0,0,w,hCv.height);hc.font='bold 12px ui-monospace,Menlo,monospace';hc.textAlign='center';
+for(let dg=Math.floor((hd-65)/5)*5;dg<=hd+65;dg+=5){
+const x=cx+(dg-hd)*ppd,n=((dg%360)+360)%360;if(x<10||x>w-10)continue;
+const maj=n%15===0,cd=n===0?'N':n===90?'E':n===180?'S':n===270?'W':null;
+hc.strokeStyle=maj?'rgba(245,250,255,0.88)':'rgba(175,212,240,0.42)';hc.lineWidth=maj?2:1.1;hc.beginPath();hc.moveTo(x,maj?6:13);hc.lineTo(x,22);hc.stroke();
+if((n%30===0||cd)&&x>=22&&x<=w-22){hc.fillStyle=cd?'#ffd06b':'rgba(240,248,255,0.92)';hc.fillText(cd??String(n).padStart(3,'0'),x,37)}}
+if(wb!==null){const wx=cx+clamp(((wb-hd+540)%360)-180,-60,60)*ppd;hc.fillStyle='#48dcff';hc.beginPath();hc.moveTo(wx,2);hc.lineTo(wx-5,10);hc.lineTo(wx+5,10);hc.closePath();hc.fill()}
+hc.fillStyle='#ffb84d';hc.beginPath();hc.moveTo(cx,0);hc.lineTo(cx-5,8);hc.lineTo(cx+5,8);hc.closePath();hc.fill();
 }
-data[i+3]=255;
+function drawMap(st,items,wp){
+const s=mCv.width;mc.clearRect(0,0,s,s);mc.drawImage(bg,0,0);
+const r0=w2m(RUNWAY.minX,0,s),r1=w2m(RUNWAY.maxX,0,s);mc.strokeStyle='#f8f9fa';mc.lineWidth=4;mc.beginPath();mc.moveTo(r0.x,r0.y);mc.lineTo(r1.x,r1.y);mc.stroke();
+for(const it of items){const p=w2m(it.x,it.z,s);mc.fillStyle=it.hit?'rgba(66,232,160,0.55)':it.kind==='beacon'?'#43e5ff':'#ffc24d';mc.beginPath();mc.arc(p.x,p.y,it.hit?2.5:3.6,0,Math.PI*2);mc.fill()}
+if(wp){const p=w2m(wp.x,wp.z,s);mc.strokeStyle='#fff';mc.lineWidth=1.6;mc.beginPath();mc.arc(p.x,p.y,6.2,0,Math.PI*2);mc.stroke()}
+const pl=w2m(st.x,st.z,s);mc.save();mc.translate(pl.x,pl.y);mc.rotate(st.heading);mc.fillStyle='#fff';mc.strokeStyle='#071420';mc.lineWidth=1.2;
+mc.beginPath();mc.moveTo(0,-7);mc.lineTo(5.5,5);mc.lineTo(0,2.2);mc.lineTo(-5.5,5);mc.closePath();mc.fill();mc.stroke();mc.restore();
 }
+function updWp(cam,wp,st){
+const m=$('wp-marker');if(!wp){m.classList.add('hidden');return}
+cam.updateMatrixWorld(true);cam.matrixWorldInverse.copy(cam.matrixWorld).invert();pv.set(wp.x,wp.y,wp.z).project(cam);
+const w=window.innerWidth,h=window.innerHeight;let sx=(pv.x*.5+.5)*w,sy=(-pv.y*.5+.5)*h;if(pv.z>1){sx=w-sx;sy=h-90}
+m.classList.remove('hidden');m.style.left=`${clamp(sx,72,w-72)}px`;m.style.top=`${clamp(sy,76,h-108)}px`;
+$('wp-label').textContent=`${wp.label} · ${Math.round(Math.hypot(wp.x-st.x,wp.z-st.z))}m`;
 }
-ctx.putImageData(img,0,0);
-ctx.strokeStyle='rgba(130,210,255,0.12)';
-ctx.lineWidth=1;
-for (let k=1;k < 4;k++) {
-ctx.beginPath();
-ctx.moveTo((w * k) / 4, 0); ctx.lineTo((w * k) / 4, h);
-ctx.moveTo(0, (h * k) / 4); ctx.lineTo(w, (h * k) / 4);
-ctx.stroke();
+const setUiMode=(md)=>{tOv.classList.toggle('hidden',md!=='title');pOv.classList.toggle('hidden',md!=='paused');dOv.classList.toggle('hidden',md!=='debrief');hud.classList.toggle('hidden',md!=='playing')};
+function update(st,info,items,wp,cam,cm,yk,toast,acName='KESTREL-9'){
+$('hud-mission-code').textContent=info.code;$('hud-mission-name').textContent=info.name.toUpperCase();
+$('hud-ac-tag').textContent=acName.toUpperCase();$('hud-objective').textContent=info.objectiveText;
+$('hud-score').textContent=String(st.score).padStart(5,'0');
+const ce=$('hud-combo');ce.classList.toggle('hidden',st.combo<=1);ce.textContent=`x${st.combo}`;
+const wx=evaluateWeatherHazard(st.windSpeedMs,st.shearKts||0,st.thermalVy||0,st.weatherLabel||'CLEAR'),we=$('hud-wx-pill');
+we.className=`wx ${wx.level}${wx.level==='calm'?' hidden':''}`;we.textContent=wx.text;$('hud-timer').textContent=fmt(st.flightTime);
+const hd=wrapDeg(st.heading*180/Math.PI);$('hud-hdg').textContent=String(Math.round(hd)).padStart(3,'0');
+drawHdg(hd,wp?wrapDeg(Math.atan2(wp.x-st.x,-(wp.z-st.z))*180/Math.PI):null);drawMap(st,items,wp);
+$('hud-wind').textContent=`WIND ${String(Math.round(st.windSpeedMs*MS_TO_KTS)).padStart(2,'0')}KT/${String(Math.round(wrapDeg(st.windDirRad*180/Math.PI))).padStart(3,'0')}°`;
+$('hud-dist').textContent=`WP ${wp?Math.round(Math.hypot(wp.x-st.x,wp.z-st.z)):0}m`;$('hud-spd').textContent=String(Math.round(st.speed*MS_TO_KTS));
+const thr=Math.round(st.throttle*100),fl=Math.round(st.fuel*100),hl=Math.round(st.hull*100);
+$('hud-thr').textContent=`${thr}%`;$('bar-thr').style.width=`${thr}%`;
+$('hud-fuel').textContent=`${fl}%`;$('bar-fuel').style.width=`${fl}%`;$('bar-fuel').className=`bf ${fl<22?'fill-red':'fill-cyan'}`;
+$('hud-hull').textContent=`${hl}%`;$('bar-hull').style.width=`${hl}%`;$('bar-hull').className=`bf ${hl<45?'fill-red':'fill-green'}`;
+$('hud-g').textContent=st.gLoad.toFixed(1);$('hud-aoa').textContent=`${st.aoaDeg.toFixed(1)}°`;$('hud-ground-badge').classList.toggle('hidden',!st.onRunway);
+$('hud-alt').textContent=String(Math.round(st.y*M_TO_FT));$('hud-alt-m').textContent=`${Math.round(st.y)} m MSL`;
+const vs=Math.round(st.vy*MPS_TO_FPM);$('hud-vsi').textContent=`${vs>=0?'+':''}${vs} FPM`;
+$('pill-gear').textContent=st.gearDown?'GEAR DN':'GEAR UP';$('pill-gear').className=`pill ${st.gearDown?'pill-on':''}`;
+$('pill-flap').textContent=`FLAP ${st.flaps}`;$('pill-flap').className=`pill ${st.flaps>0?'pill-amber':''}`;
+$('pill-cam').textContent=cm.toUpperCase();$('hud-cam-short').textContent='Cam';
+$('pill-yoke').textContent=yk?'YOKE':'KEYS';$('pill-yoke').className=`pill ${yk?'pill-cyan':''}`;
+const al=st.isStalling?'STALL — NOSE DOWN':st.lowAltWarn?'PULL UP — TERRAIN':st.fuel<.16&&!st.onRunway?'LOW FUEL':'';
+$('alert-banner').textContent=al;$('alert-banner').classList.toggle('hidden',!al);
+$('toast-banner').textContent=toast;$('toast-banner').classList.toggle('hidden',!toast);
+$('boresight').classList.toggle('hidden',cm==='cockpit');updWp(cam,wp,st);
 }
+function showDebrief(rp,cr,cb){
+$('debrief-eyebrow').textContent=rp.eyebrow;$('debrief-title').textContent=rp.title;$('debrief-mission').textContent=rp.missionLabel;
+const g=$('debrief-grade'),gr=rp.grade.toLowerCase();g.textContent=rp.grade;g.className=`gb ${gr==='s'?'gs-s':'grade-'+gr}`;
+$('d-score').textContent=String(rp.score);$('d-cr').textContent=`+${rp.creditsEarned.toLocaleString('en-US')} CR`;
+$('d-vsi').textContent=rp.vsiText;$('d-vsi').className=`dv ${rp.vsiClass==='val-green'?'vgr':rp.vsiClass==='val-amber'?'vam':'val-red'}`;
+$('d-fh').textContent=`${Math.round(rp.fuel*100)}% / ${Math.round(rp.hull*100)}%`;$('d-bank').textContent=`${cr.credits.toLocaleString('en-US')} CR`;$('debrief-note').textContent=rp.note;
+const fl=$('debrief-fleet');fl.innerHTML='';AIRCRAFT_FLEET.forEach((a)=>{const b=document.createElement('button');b.type='button';b.className=`fleet-btn${cr.selectedId===a.id?' active':''}`;b.innerHTML=`<span class="f-n">${a.name}</span><span class="f-s">${cr.ownedAircraft.includes(a.id)?'READY':a.cost+' CR'}</span>`;b.onclick=()=>cb.onSelectAircraft(a.id);fl.appendChild(b)});
+const rf=$('debrief-refits');rf.innerHTML='';[...cr.refits.slice(0,4),...REFIT_CATALOG.map((r)=>r.id).filter((i)=>!cr.refits.includes(i)).slice(0,2)].forEach((id)=>{const r=REFIT_CATALOG.find((x)=>x.id===id);if(!r)return;const on=cr.refits.includes(id),sp=document.createElement('span');sp.className=`refit-chip${on?'':' off'}`;sp.textContent=on?`${r.label} ✓`:r.label;rf.appendChild(sp)});
+const so=$('debrief-sorties');so.innerHTML='';rp.sorties.forEach((s)=>{const b=document.createElement('button');b.type='button';b.className=`chip-btn${s.id===rp.sortieId?' active':''}`;b.textContent=`S${s.id+1}${cr.completedSorties.includes(s.id)?'✓':''}`;b.onclick=()=>cb.onLaunch(s.id);so.appendChild(b)});
 }
-function worldToMap(wx,wz,size) {
-return {
-x: ((wx / 3400) + 0.5) * size,
-y: ((wz / 3400) + 0.5) * size,
-};
-}
-function drawHeadingTape(headingDeg,wpBearingDeg) {
-const w=hdgCanvas.width;
-const h=hdgCanvas.height;
-hdgCtx.clearRect(0,0,w,h);
-const pxPerDeg=3.2;
-const cx=w / 2;
-hdgCtx.font='bold 12px ui-monospace,Menlo,monospace';
-hdgCtx.textAlign='center';
-const startDeg=Math.floor((headingDeg-65) / 5)*5;
-for (let deg=startDeg;deg <= headingDeg+65;deg += 5) {
-const off=deg-headingDeg;
-const norm=((deg % 360)+360) % 360;
-const x=cx+off*pxPerDeg;
-if (x < 10 || x > w-10) continue;
-const major=norm % 15 === 0;
-const card=norm === 0 ? 'N' : norm === 90 ? 'E' : norm === 180 ? 'S' : norm === 270 ? 'W' : null;
-hdgCtx.strokeStyle=major ? 'rgba(245,250,255,0.88)' : 'rgba(175,212,240,0.42)';
-hdgCtx.lineWidth=major ? 2.0 : 1.1;
-hdgCtx.beginPath();
-hdgCtx.moveTo(x,major ? 6 : 13);
-hdgCtx.lineTo(x,22);
-hdgCtx.stroke();
-if ((norm % 30 === 0 || card) && x >= 22 && x <= w-22) {
-hdgCtx.fillStyle=card ? '#ffd06b' : 'rgba(240,248,255,0.92)';
-hdgCtx.fillText(card ?? String(norm).padStart(3,'0'),x,37);
-}
-}
-if (wpBearingDeg !== null) {
-let diff=((wpBearingDeg-headingDeg+540) % 360)-180;
-diff=clamp(diff,-60,60);
-const wx=cx+diff*pxPerDeg;
-hdgCtx.fillStyle='#48dcff';
-hdgCtx.beginPath();
-hdgCtx.moveTo(wx,2);
-hdgCtx.lineTo(wx-5,10);
-hdgCtx.lineTo(wx+5,10);
-hdgCtx.closePath();
-hdgCtx.fill();
-}
-hdgCtx.fillStyle='#ffb84d';
-hdgCtx.beginPath();
-hdgCtx.moveTo(cx,0);
-hdgCtx.lineTo(cx-5,8);
-hdgCtx.lineTo(cx+5,8);
-hdgCtx.closePath();
-hdgCtx.fill();
-}
-function drawMinimap(state,items,waypoint) {
-const s=mapCanvas.width;
-mapCtx.clearRect(0,0,s,s);
-mapCtx.drawImage(mapBg,0,0);
-const r0=worldToMap(RUNWAY.minX,0,s);
-const r1=worldToMap(RUNWAY.maxX,0,s);
-mapCtx.strokeStyle='#f8f9fa';
-mapCtx.lineWidth=4;
-mapCtx.beginPath();
-mapCtx.moveTo(r0.x,r0.y);
-mapCtx.lineTo(r1.x,r1.y);
-mapCtx.stroke();
-for (const it of items) {
-const p=worldToMap(it.x,it.z,s);
-mapCtx.fillStyle=it.hit ? 'rgba(66,232,160,0.55)' : it.kind === 'beacon' ? '#43e5ff' : '#ffc24d';
-mapCtx.beginPath();
-mapCtx.arc(p.x,p.y,it.hit ? 2.5 : 3.6,0,Math.PI*2);
-mapCtx.fill();
-}
-if (waypoint) {
-const wp=worldToMap(waypoint.x,waypoint.z,s);
-mapCtx.strokeStyle='#fff';
-mapCtx.lineWidth=1.6;
-mapCtx.beginPath();
-mapCtx.arc(wp.x,wp.y,6.2,0,Math.PI*2);
-mapCtx.stroke();
-}
-const pl=worldToMap(state.x,state.z,s);
-mapCtx.save();
-mapCtx.translate(pl.x,pl.y);
-mapCtx.rotate(state.heading);
-mapCtx.fillStyle='#ffffff';
-mapCtx.strokeStyle='#071420';
-mapCtx.lineWidth=1.2;
-mapCtx.beginPath();
-mapCtx.moveTo(0,-7);
-mapCtx.lineTo(5.5,5);
-mapCtx.lineTo(0,2.2);
-mapCtx.lineTo(-5.5,5);
-mapCtx.closePath();
-mapCtx.fill();
-mapCtx.stroke();
-mapCtx.restore();
-}
-function updateWaypointMarker(camera,waypoint,state) {
-const marker=el('wp-marker');
-if (!waypoint) {
-marker.classList.add('hidden');
-return;
-}
-camera.updateMatrixWorld(true);
-camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
-projVec.set(waypoint.x,waypoint.y,waypoint.z);
-projVec.project(camera);
-const w=window.innerWidth;
-const h=window.innerHeight;
-let sx=(projVec.x*0.5+0.5)*w;
-let sy=(-projVec.y*0.5+0.5)*h;
-if (projVec.z > 1) {
-sx=w-sx;
-sy=h-90;
-}
-sx=clamp(sx,72,w-72);
-sy=clamp(sy,76,h-108);
-const dist=Math.round(Math.hypot(waypoint.x-state.x,waypoint.z-state.z));
-marker.classList.remove('hidden');
-marker.style.left=`${sx}px`;
-marker.style.top=`${sy}px`;
-el('wp-label').textContent=`${waypoint.label} · ${dist}m`;
-}
-function setUiMode(appMode) {
-titleOverlay.classList.toggle('hidden',appMode !== 'title');
-pauseOverlay.classList.toggle('hidden',appMode !== 'paused');
-debriefOverlay.classList.toggle('hidden',appMode !== 'debrief');
-hud.classList.toggle('hidden',appMode !== 'playing');
-}
-function update(state,missionInfo,items,waypoint,camera,camMode,yokeOn,toastText,acName='KESTREL-9') {
-el('hud-mission-code').textContent=missionInfo.code;
-el('hud-mission-name').textContent=missionInfo.name.toUpperCase();
-el('hud-ac-tag').textContent=acName.toUpperCase();
-el('hud-objective').textContent=missionInfo.objectiveText;
-el('hud-score').textContent=String(state.score).padStart(5,'0');
-const comboEl=el('hud-combo');
-comboEl.classList.toggle('hidden',state.combo <= 1);
-comboEl.textContent=`x${state.combo}`;
-const wx=evaluateWeatherHazard(state.windSpeedMs,state.shearKts || 0,state.thermalVy || 0,state.weatherLabel || 'CLEAR');
-const wxEl=el('hud-wx-pill');
-wxEl.classList.toggle('hidden',wx.level === 'calm');
-wxEl.className=`wx-pill ${wx.level}${wx.level === 'calm' ? ' hidden' : ''}`;
-wxEl.textContent=wx.text;
-el('hud-timer').textContent=fmtTime(state.flightTime);
-const hdgDeg=wrapDeg((state.heading*180) / Math.PI);
-el('hud-hdg').textContent=String(Math.round(hdgDeg)).padStart(3,'0');
-const wpBrg=waypoint ? wrapDeg((Math.atan2(waypoint.x-state.x,-(waypoint.z-state.z))*180) / Math.PI) : null;
-drawHeadingTape(hdgDeg,wpBrg);
-drawMinimap(state,items,waypoint);
-const windKts=Math.round(state.windSpeedMs*MS_TO_KTS);
-const windDeg=Math.round(wrapDeg((state.windDirRad*180) / Math.PI));
-el('hud-wind').textContent = `WIND ${String(windKts).padStart(2, '0')}KT/${String(windDeg).padStart(3, '0')}°`;
-const dist=waypoint ? Math.round(Math.hypot(waypoint.x-state.x,waypoint.z-state.z)) : 0;
-el('hud-dist').textContent=`WP ${dist}m`;
-el('hud-spd').textContent=String(Math.round(state.speed*MS_TO_KTS));
-const thrPct=Math.round(state.throttle*100);
-const fuelPct=Math.round(state.fuel*100);
-const hullPct=Math.round(state.hull*100);
-el('hud-thr').textContent=`${thrPct}%`;
-el('bar-thr').style.width=`${thrPct}%`;
-el('hud-fuel').textContent=`${fuelPct}%`;
-el('bar-fuel').style.width=`${fuelPct}%`;
-el('bar-fuel').className=`bar-fill ${fuelPct < 22 ? 'fill-red' : 'fill-cyan'}`;
-el('hud-hull').textContent=`${hullPct}%`;
-el('bar-hull').style.width=`${hullPct}%`;
-el('bar-hull').className=`bar-fill ${hullPct < 45 ? 'fill-red' : 'fill-green'}`;
-el('hud-g').textContent=state.gLoad.toFixed(1);
-el('hud-aoa').textContent=`${state.aoaDeg.toFixed(1)}°`;
-el('hud-ground-badge').classList.toggle('hidden',!state.onRunway);
-el('hud-alt').textContent=String(Math.round(state.y*M_TO_FT));
-el('hud-alt-m').textContent=`${Math.round(state.y)} m MSL`;
-const vsiFpm=Math.round(state.vy*MPS_TO_FPM);
-el('hud-vsi').textContent=`${vsiFpm >= 0 ? '+' : ''}${vsiFpm} FPM`;
-const gearPill=el('pill-gear');
-gearPill.textContent=state.gearDown ? 'GEAR DN' : 'GEAR UP';
-gearPill.className=`pill ${state.gearDown ? 'pill-on' : ''}`;
-const flapPill=el('pill-flap');
-flapPill.textContent=`FLAP ${state.flaps}`;
-flapPill.className=`pill ${state.flaps > 0 ? 'pill-amber' : ''}`;
-const camLabel=camMode.toUpperCase();
-el('pill-cam').textContent=camLabel;
-el('hud-cam-short').textContent='Cam';
-el('pill-yoke').textContent=yokeOn ? 'YOKE' : 'KEYS';
-el('pill-yoke').className=`pill ${yokeOn ? 'pill-cyan' : ''}`;
-const alertEl=el('alert-banner');
-let alertMsg='';
-if (state.isStalling) alertMsg='STALL — NOSE DOWN';
-else if (state.lowAltWarn) alertMsg='PULL UP — TERRAIN';
-else if (state.fuel < 0.16 && !state.onRunway) alertMsg='LOW FUEL';
-alertEl.textContent=alertMsg;
-alertEl.classList.toggle('hidden',alertMsg === '');
-const toastEl=el('toast-banner');
-toastEl.textContent=toastText;
-toastEl.classList.toggle('hidden',!toastText);
-el('boresight').classList.toggle('hidden',camMode === 'cockpit');
-updateWaypointMarker(camera,waypoint,state);
-}
-function showDebrief(report,career,callbacks) {
-el('debrief-eyebrow').textContent=report.eyebrow;
-el('debrief-title').textContent=report.title;
-el('debrief-mission').textContent=report.missionLabel;
-const gEl=el('debrief-grade');gEl.textContent=report.grade;gEl.className=`grade-badge grade-${report.grade.toLowerCase()}`;
-el('d-score').textContent=String(report.score);
-el('d-cr').textContent=`+${report.creditsEarned.toLocaleString('en-US')} CR`;
-el('d-vsi').textContent=report.vsiText;el('d-vsi').className=`d-val ${report.vsiClass}`;
-el('d-fh').textContent=`${Math.round(report.fuel*100)}% / ${Math.round(report.hull*100)}%`;
-el('d-bank').textContent=`${career.credits.toLocaleString('en-US')} CR`;
-el('debrief-note').textContent=report.note;
-const fl=el('debrief-fleet');fl.innerHTML='';
-AIRCRAFT_FLEET.forEach((a) => {
-const b=document.createElement('button');b.type='button';
-b.className=`fleet-btn${career.selectedId === a.id ? ' active' : ''}`;
-b.innerHTML = `<span class="f-n">${a.name}</span><span class="f-s">${career.ownedAircraft.includes(a.id) ? 'READY' : a.cost + ' CR'}</span>`;
-b.onclick=() => callbacks.onSelectAircraft(a.id);fl.appendChild(b);
-});
-const rf=el('debrief-refits');rf.innerHTML='';
-const shown=[...career.refits.slice(0,4),...REFIT_CATALOG.map((r) => r.id).filter((id) => !career.refits.includes(id)).slice(0,2)];
-shown.forEach((id) => {
-const r=REFIT_CATALOG.find((x) => x.id === id);if (!r) return;
-const on=career.refits.includes(id);
-const sp=document.createElement('span');sp.className=`refit-chip${on ? '' : ' off'}`;
-sp.textContent=on ? `${r.label} ✓` : r.label;rf.appendChild(sp);
-});
-const so=el('debrief-sorties');so.innerHTML='';
-report.sorties.forEach((s) => {
-const b=document.createElement('button');b.type='button';
-b.className=`chip-btn${s.id === report.sortieId ? ' active' : ''}`;
-b.textContent=`S${s.id+1}${career.completedSorties.includes(s.id) ? '✓' : ''}`;
-b.onclick=() => callbacks.onLaunch(s.id);so.appendChild(b);
-});
-}
-return {
-setUiMode,
-update,
-showDebrief,
-};
+return{setUiMode,update,showDebrief};
 }
